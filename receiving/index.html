@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receiving Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#eef2f6;color:#1d2b36}
+header{background:#1b5e8c;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:18px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+#lang{background:#fff;color:#1b5e8c;border:0;border-radius:18px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;flex:none}
+.wrap{max-width:640px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;padding:12px;border:0;border-radius:10px;background:#d8e0e8;font:inherit;font-size:15px;cursor:pointer}
+.tab.on{background:#1b5e8c;color:#fff}
+.banner{background:#fff3cd;border:1px solid #f0dc9a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 8px;font-size:16px;color:#1b5e8c}
+label{display:block;margin:12px 0 4px;font-size:14px;color:#46586a}
+input,select{width:100%;padding:13px 10px;border:1px solid #c5d0da;border-radius:10px;font:inherit;font-size:16px;background:#fff}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:14px 6px;border:2px solid #c5d0da;border-radius:10px;background:#fff;font:inherit;font-size:16px;cursor:pointer}
+.seg button.on{border-color:#1b5e8c;background:#e3f0fa;font-weight:700;color:#1b5e8c}
+.seg button.on.no{border-color:#c0392b;background:#fdecea;color:#c0392b}
+.seg button.on.yes{border-color:#2e7d32;background:#e8f5e9;color:#2e7d32}
+.btn{width:100%;padding:15px;border:0;border-radius:10px;background:#1b5e8c;color:#fff;font:inherit;font-size:17px;font-weight:700;margin-top:14px;cursor:pointer}
+.btn.alt{background:#5f7384;font-size:14px;padding:11px;margin-top:8px}
+.btn.sm{width:auto;padding:8px 12px;font-size:13px;margin:6px 0 0}
+.sup{position:relative}
+.list{position:absolute;inset-inline:0;top:100%;background:#fff;border:1px solid #c5d0da;border-radius:10px;max-height:220px;overflow:auto;z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.list div{padding:12px;border-bottom:1px solid #eef2f6;cursor:pointer}.list div:last-child{border:0}
+.msg{margin-top:10px;font-size:14px;min-height:20px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tile{border:0;border-radius:12px;padding:14px 4px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);font:inherit;cursor:pointer;text-align:center}
+.tile b{display:block;font-size:30px}.tile span{font-size:12px;color:#46586a}
+.tile.g b{color:#2e7d32}.tile.r b{color:#c0392b}.tile.b b{color:#1b5e8c}
+.case{border-bottom:1px solid #e3e9ef;padding:10px 0}.case:last-child{border:0}
+.case .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.case .sub{font-size:13px;color:#46586a;margin-top:3px}
+.pill{font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.pill.c{background:#e8f5e9;color:#2e7d32}.pill.o{background:#fdecea;color:#c0392b}
+.back{background:none;border:0;color:#1b5e8c;font:inherit;font-size:15px;padding:4px 0 10px;cursor:pointer}
+.reason{color:#c0392b}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 data-i="title"></h1><p data-i="sub"></p></div>
+  <button id="lang" type="button"></button>
+</header>
+<div class="wrap">
+  <div class="tabs"><button class="tab on" id="tabForm" data-i="tab_form"></button><button class="tab" id="tabRep" data-i="tab_rep"></button></div>
+  <div class="banner" data-i="banner"></div>
+  <div id="viewForm">
+    <div class="card">
+      <h2 data-i="form_h"></h2>
+      <label data-i="date"></label><input type="date" id="rdate">
+      <label data-i="type"></label>
+      <div class="seg" id="typeSeg"><button type="button" data-v="raw" data-i="t_raw"></button><button type="button" data-v="pack" data-i="t_pack"></button></div>
+      <label data-i="supplier"></label>
+      <div class="sup"><input id="sup" autocomplete="off" data-ph="sup_ph"><div class="list" id="supList" style="display:none"></div></div>
+      <label data-i="closed"></label>
+      <div class="seg" id="closedSeg"><button type="button" class="yes" data-v="1" data-i="yes"></button><button type="button" class="no" data-v="0" data-i="no"></button></div>
+      <div id="noteBox" style="display:none"><label data-i="note"></label><input id="note" data-ph="note_ph"></div>
+      <button class="btn" id="save" data-i="save"></button>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+  <div id="viewRep" style="display:none"></div>
+</div>
+<script>
+/* ===== Supplier list: replace this array with the real list (one name per entry) ===== */
+var SUPPLIERS=["شركة النيل للمواد الغذائية","Delta Packaging Co.","مصنع الأمل للتعبئة","Al Safa Ingredients","شركة الشروق للسكر","Golden Wheat Trading","مؤسسة الفجر للبلاستيك","Cairo Carton Factory","شركة المتحدة للزيوت","Sunrise Flavors Ltd.","مصنع الهرم للورق","Blue Star Chemicals","شركة الوادي للدقيق","Nile Valley Dairy Supplies","مصنع السلام للعبوات","Pioneer Films & Labels","شركة البركة للتوابل","Oasis Sweeteners","مطابع العاشر من رمضان","Premium Cocoa Imports","شركة الرحاب للتغليف","Alexandria Salt Works","مصنع النور للألمنيوم","Global Starch Egypt","شركة الأهرام للنشا"];
+var LANG=localStorage.getItem("rcvLang")==="en"?"en":"ar";
+var TX={ar:{title:"استلام المخزن (نسخة تجريبية)",sub:"تسجيل استلام الشحنات ومتابعتها",tab_form:"استلام جديد",tab_rep:"المتابعة",
+banner:"نسخة تجريبية ببيانات وهمية فقط. البيانات تبقى على جهازك.",form_h:"بيانات الاستلام",date:"تاريخ الاستلام",type:"نوع الاستلام",t_raw:"مواد أولية",t_pack:"تغليف",
+supplier:"اسم المورد",sup_ph:"اكتب جزء من الاسم (عربي أو English)",closed:"هل الشحنة اتقفلت على السيستم؟",yes:"نعم",no:"لا",
+note:"السبب / المشكلة",note_ph:"اكتب السبب في سطر واحد",save:"حفظ الاستلام",saved:"تم الحفظ ✔",need:"أكمل التاريخ والنوع والمورد واختيار نعم/لا",need_sup:"اختر المورد من القائمة",need_note:"اكتب السبب",
+today:"استلامات اليوم",cl:"اتقفلت",op:"لسه مفتوحة",all_h:"ملخص اليوم",all_t:"كل الاستلامات",tot:"إجمالي السجلات: ",open_h:"الحالات المفتوحة وأسبابها",
+none:"لا توجد حالات.",back:"← رجوع",st_c:"مقفولة على السيستم",st_o:"مفتوحة",mark:"تم القفل على السيستم",edit_note:"حفظ السبب",
+f_today:"استلامات اليوم",f_cl:"المقفولة على السيستم",f_op:"المفتوحة",f_all:"كل الاستلامات",rep_banner:"أرقام تجريبية: ٢٥ سجل وهمي. اضغط أي رقم لعرض الحالات."},
+en:{title:"Warehouse Receiving (Demo)",sub:"Record and track incoming shipments",tab_form:"New receipt",tab_rep:"Tracking",
+banner:"Demo with fake data only. Data stays on your device.",form_h:"Receipt details",date:"Receipt date",type:"Receipt type",t_raw:"Raw materials",t_pack:"Packaging",
+supplier:"Supplier name",sup_ph:"Type part of the name (Arabic or English)",closed:"Closed on the system?",yes:"Yes",no:"No",
+note:"Reason / problem",note_ph:"Write the reason in one line",save:"Save receipt",saved:"Saved ✔",need:"Complete the date, type, supplier and Yes/No",need_sup:"Pick the supplier from the list",need_note:"Write the reason",
+today:"Today's receipts",cl:"Closed",op:"Still open",all_h:"Today's summary",all_t:"All receipts",tot:"Total records: ",open_h:"Open cases and reasons",
+none:"No cases.",back:"← Back",st_c:"Closed on system",st_o:"Open",mark:"Mark closed on system",edit_note:"Save reason",
+f_today:"Today's receipts",f_cl:"Closed on the system",f_op:"Still open",f_all:"All receipts",rep_banner:"Demo numbers: 25 fake records. Tap any number to see the cases."}};
+function t(k){return (TX[LANG]&&TX[LANG][k])||TX.ar[k]||k}
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function ymd(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+function today(){return ymd(new Date())}
+function applyStatic(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="en"?"ltr":"rtl";
+  document.title=t("title");
+  [].forEach.call(document.querySelectorAll("[data-i]"),function(e){e.textContent=t(e.getAttribute("data-i"))});
+  [].forEach.call(document.querySelectorAll("[data-ph]"),function(e){e.placeholder=t(e.getAttribute("data-ph"))});
+  $("lang").textContent=LANG==="en"?"عربي":"English";
+}
+/* data */
+function load(){try{return JSON.parse(localStorage.getItem("rcvData")||"null")}catch(e){return null}}
+function save(r){localStorage.setItem("rcvData",JSON.stringify(r))}
+function seed(){
+  var r=[],reasons=["الفاتورة لسه ما وصلتش","فرق في الكمية مع أمر الشراء","بانتظار اعتماد الجودة","Waiting for supplier invoice","Price mismatch with PO","الأمر الشرائي مش مسجل","Missing delivery note"];
+  for(var i=0;i<25;i++){
+    var d=new Date();d.setDate(d.getDate()-(i<7?0:Math.floor((i-7)/3)+1));
+    var closed=(i%3!==1);
+    r.push({id:"R"+(1000+i),date:ymd(d),type:i%2?"pack":"raw",sup:SUPPLIERS[(i*7)%SUPPLIERS.length],closed:closed,note:closed?"":reasons[i%reasons.length]});
+  }
+  save(r);return r;
+}
+var DB=load()||seed();
+var typeV="",closedV="",supV="";
+function tl(v){return t(v==="raw"?"t_raw":"t_pack")}
+/* supplier picker */
+function showList(){
+  var q=$("sup").value.trim().toLowerCase();
+  var m=SUPPLIERS.filter(function(s){return !q||s.toLowerCase().indexOf(q)>-1}).slice(0,30);
+  var l=$("supList");l.innerHTML=m.map(function(s,i){return '<div data-s="'+i+'">'+esc(s)+'</div>'}).join("");
+  l.style.display=m.length?"block":"none";l._m=m;
+}
+$("sup").oninput=function(){supV="";showList()};
+$("sup").onfocus=showList;
+$("supList").onclick=function(e){var s=e.target.getAttribute("data-s");if(s==null)return;supV=$("supList")._m[s];$("sup").value=supV;$("supList").style.display="none"};
+document.addEventListener("click",function(e){if(!e.target.closest(".sup"))$("supList").style.display="none"});
+function seg(id,fn){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;[].forEach.call($(id).children,function(x){x.classList.remove("on")});b.classList.add("on");fn(b.getAttribute("data-v"))}}
+seg("typeSeg",function(v){typeV=v});
+seg("closedSeg",function(v){closedV=v;$("noteBox").style.display=v==="0"?"block":"none"});
+function msg(k,bad){$("msg").style.color=bad?"#c0392b":"#2e7d32";$("msg").setAttribute("data-k",k);$("msg").textContent=k?t(k):""}
+$("save").onclick=function(){
+  if(!$("rdate").value||!typeV||closedV===""){return msg("need",1)}
+  if(!supV||SUPPLIERS.indexOf(supV)<0){return msg("need_sup",1)}
+  var n=$("note").value.trim();if(closedV==="0"&&!n){return msg("need_note",1)}
+  DB.unshift({id:"R"+(1000+DB.length+Math.floor(Math.random()*900)),date:$("rdate").value,type:typeV,sup:supV,closed:closedV==="1",note:closedV==="0"?n:""});
+  save(DB);msg("saved");
+  supV="";$("sup").value="";$("note").value="";typeV="";closedV="";
+  [].forEach.call(document.querySelectorAll(".seg button"),function(b){b.classList.remove("on")});$("noteBox").style.display="none";
+  renderRep();
+};
+/* reports */
+var view="sum";
+function match(r,f){var td=today();return f==="today"?r.date===td:f==="cl"?r.closed:f==="op"?!r.closed:true}
+function title(f){return t("f_"+f)}
+function caseHtml(r,edit){
+  return '<div class="case"><div class="top"><span>'+esc(r.sup)+'</span><span class="pill '+(r.closed?'c':'o')+'">'+t(r.closed?"st_c":"st_o")+'</span></div>'+
+  '<div class="sub">'+esc(r.date)+' · '+tl(r.type)+'</div>'+
+  (r.closed?'':'<div class="sub reason">'+esc(r.note)+'</div>')+
+  (!r.closed&&edit?'<input data-n="'+r.id+'" value="'+esc(r.note)+'" style="margin-top:6px;padding:9px;font-size:14px"><button class="btn sm alt" data-sn="'+r.id+'">'+t("edit_note")+'</button> <button class="btn sm" data-c="'+r.id+'">'+t("mark")+'</button>':'')+'</div>';
+}
+function renderRep(){
+  var el=$("viewRep");
+  if(view!=="sum"){
+    var l=DB.filter(function(r){return match(r,view)});
+    el.innerHTML='<button class="back" id="bk">'+t("back")+'</button><div class="card"><h2>'+title(view)+' ('+l.length+')</h2>'+(l.length?l.map(function(r){return caseHtml(r,true)}).join(""):t("none"))+'</div>';
+    return;
+  }
+  var td=DB.filter(function(r){return match(r,"today")}),c=td.filter(function(r){return r.closed}).length;
+  var op=DB.filter(function(r){return !r.closed});
+  el.innerHTML='<div class="banner">'+t("rep_banner")+'</div><div class="card"><h2>'+t("all_h")+'</h2><div class="tiles">'+
+  '<button class="tile b" data-f="today"><b>'+td.length+'</b><span>'+t("today")+'</span></button>'+
+  '<button class="tile g" data-f="cl"><b>'+c+'</b><span>'+t("cl")+'</span></button>'+
+  '<button class="tile r" data-f="op"><b>'+(td.length-c)+'</b><span>'+t("op")+'</span></button></div>'+
+  '<div style="margin-top:10px;font-size:13px"><a href="#" data-f="all">'+t("tot")+DB.length+'</a></div></div>'+
+  '<div class="card"><h2>'+t("open_h")+' ('+op.length+')</h2>'+(op.length?op.slice(0,8).map(function(r){return caseHtml(r,false)}).join("")+(op.length>8?'<button class="back" data-f="op">…</button>':""):t("none"))+'</div>';
+}
+$("viewRep").onclick=function(e){
+  var b=e.target.closest("[data-f],[data-c],[data-sn],#bk");if(!b)return;e.preventDefault();
+  if(b.id==="bk"){view="sum";return renderRep()}
+  if(b.hasAttribute("data-f")){view=b.getAttribute("data-f");return renderRep()}
+  var id=b.getAttribute("data-c")||b.getAttribute("data-sn");
+  DB.forEach(function(r){if(r.id!==id)return;
+    if(b.hasAttribute("data-c")){r.closed=true;r.note=""}
+    else{var i=document.querySelector('input[data-n="'+id+'"]');if(i&&i.value.trim())r.note=i.value.trim()}});
+  save(DB);renderRep();
+};
+function show(v){$("viewForm").style.display=v==="f"?"block":"none";$("viewRep").style.display=v==="r"?"block":"none";
+  $("tabForm").classList.toggle("on",v==="f");$("tabRep").classList.toggle("on",v==="r");if(v==="r"){view="sum";renderRep()}}
+$("tabForm").onclick=function(){show("f")};$("tabRep").onclick=function(){show("r")};
+$("lang").onclick=function(){LANG=LANG==="en"?"ar":"en";localStorage.setItem("rcvLang",LANG);applyStatic();renderRep();if($("msg").getAttribute("data-k"))msg($("msg").getAttribute("data-k"))};
+$("rdate").value=today();applyStatic();renderRep();
+</script>
+</body>
+</html>
