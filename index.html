@@ -62,10 +62,91 @@ textarea{min-height:60px}
     </select>
     <label>الجهة المسؤولة عن هذه المواد أو المستخدمة لها</label>
     <input id="resp" placeholder="مثال: مسؤول المخازن">
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCR Demo - نموذج عدم مطابقة (بيانات وهمية)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:#eef1f5;color:#1c2733}
+header{background:#1b5e8c;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+.banner{background:#fff3cd;border:1px solid #e6c85c;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 8px;font-size:16px;color:#1b5e8c}
+label{display:block;font-size:13px;margin:8px 0 3px;color:#41505e}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:9px;border:1px solid #b8c3cd;border-radius:6px;background:#fff}
+textarea{min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:block;width:100%;border:0;border-radius:8px;padding:13px;font:inherit;font-size:16px;color:#fff;background:#1b5e8c;cursor:pointer;margin-top:8px}
+.btn.alt{background:#5f7384}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid #ccd}
+.log{font-size:13px}
+#status{font-size:13px;margin-top:6px;color:#2a6b2a}
+
+/* PDF sheet (A4 @ 794px wide) */
+#pdfHost{position:fixed;left:-10000px;top:0}
+.sheet{width:794px;background:#fff;color:#000;padding:28px 30px;font-size:12px;direction:rtl;font-family:"Noto Sans Arabic",Arial,Tahoma,sans-serif}
+.sheet table{border-collapse:collapse;width:100%}
+.sheet td,.sheet th{border:1px solid #000;padding:5px 6px;text-align:center;vertical-align:middle}
+.sheet .hd td{font-size:12px}
+.sheet .ttl{font-weight:bold;font-size:13px}
+.sheet .meta{display:flex;justify-content:space-between;margin:10px 0;font-size:13px}
+.sheet th{background:#e8e8e8;font-size:11px}
+.sheet .small{font-size:11px;margin-top:8px;line-height:1.6}
+.sheet .photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sheet .photos figure{margin:0;width:170px;text-align:center;font-size:10px}
+.sheet .photos img{width:170px;height:120px;object-fit:cover;border:1px solid #000}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{flex:1;padding:10px;border:0;border-radius:8px;background:#d5dde5;font:inherit;font-size:15px;cursor:pointer;color:#1c2733}
+.tab.on{background:#1b5e8c;color:#fff}
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.kpi{background:#f3f7fa;border-radius:8px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:26px;color:#1b5e8c}
+.kpi.warn b{color:#c0392b}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar span.l{width:110px;flex:none}
+.bar .t{flex:1;background:#e5ebf0;border-radius:4px;height:16px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:#1b5e8c}
+.bar .n{width:28px;text-align:left}
+table.rep{width:100%;border-collapse:collapse;font-size:13px}
+table.rep th,table.rep td{border-bottom:1px solid #dde4ea;padding:6px 4px;text-align:right}
+.pill{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
+.pill.w{background:#c0392b}.pill.d{background:#2e8b57}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>نموذج عدم مطابقة NCR (نسخة تجريبية)</h1>
+  <p>تعبئة النموذج ثم إنشاء PDF بتصميم QF-04-03</p>
+</header>
+<div class="wrap">
+  <div class="tabs"><button class="tab on" id="tabForm">نموذج جديد</button><button class="tab" id="tabRep">التقارير</button></div>
+  <div id="viewForm">
+  <div class="banner">نسخة تجريبية ببيانات وهمية فقط. الصور والبيانات تبقى على جهازك ولا تُرفع لأي مكان.</div>
+
+  <div class="card">
+    <h2>بيانات عامة</h2>
+    <div class="row2">
+      <div><label>الرقم المسلسل</label><input id="serial" readonly></div>
+      <div><label>التاريخ</label><input id="date" type="date"></div>
+    </div>
+    <label>كود الويرهاوس</label>
+    <select id="wh">
+      <option value="">اختر...</option>
+      <option>WH-01</option><option>WH-02</option><option>WH-03</option><option>WH-04</option>
+    </select>
+    <label>الجهة المسؤولة عن هذه المواد أو المستخدمة لها</label>
+    <input id="resp" placeholder="مثال: مسؤول المخازن">
   </div>
 
   <div id="items"></div>
-
+  <button class="btn alt" id="addItem">+ إضافة صنف</button>
   <button class="btn alt" id="sample">تعبئة ببيانات وهمية للتجربة</button>
   <button class="btn" id="gen">إنشاء PDF</button>
   <div id="status"></div>
@@ -74,6 +155,8 @@ textarea{min-height:60px}
     <h2>السجلات (على هذا الجهاز)</h2>
     <div class="log" id="log">لا توجد سجلات بعد.</div>
   </div>
+  </div>
+  <div id="viewRep" style="display:none"></div>
 </div>
 
 <div id="pdfHost"></div>
@@ -82,16 +165,16 @@ textarea{min-height:60px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 var DECISIONS=["","إعدام","بيع كمخلفات","إعادة تشغيل","رجوع للمورد"];
-var N=4, photos=[[],[],[],[]];
+var MAXN=4, N=1, photos=[[],[],[],[]];
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function records(){try{return JSON.parse(localStorage.getItem("ncrDemo")||"[]")}catch(e){return[]}}
 function nextSerial(){return "NCR-DEMO-"+("000"+(records().length+1)).slice(-3)}
 function today(){var d=new Date();return d.toISOString().slice(0,10)}
 
-function build(){
+function itemCard(i){
   var h="";
-  for(var i=0;i<N;i++){
+  {
     h+='<div class="card"><h2>صنف '+(i+1)+'</h2>'+
     '<label>الصنف / الكود</label><input id="code'+i+'">'+
     '<div class="row2"><div><label>الوحدة</label><input id="unit'+i+'"></div>'+
@@ -102,11 +185,20 @@ function build(){
     '<label>صور</label><input type="file" accept="image/*" multiple id="ph'+i+'">'+
     '<div class="thumbs" id="th'+i+'"></div></div>';
   }
-  $("items").innerHTML=h;
-  for(var k=0;k<N;k++)(function(k){
-    $("ph"+k).addEventListener("change",function(e){addFiles(k,e.target.files)});
-  })(k);
+  return h;
 }
+function addCard(i){
+  var d=document.createElement("div");d.id="card"+i;d.innerHTML=itemCard(i);
+  $("items").appendChild(d.firstChild);
+  $("ph"+i).addEventListener("change",function(e){addFiles(i,e.target.files)});
+}
+function setN(n){
+  $("items").innerHTML="";N=0;photos=[[],[],[],[]];
+  while(N<n){addCard(N);N++}
+  updAdd();
+}
+function updAdd(){var b=$("addItem");b.style.display=N>=MAXN?"none":"block"}
+function build(){setN(1)}
 function addFiles(k,files){
   Array.prototype.forEach.call(files,function(f){
     var r=new FileReader();
@@ -131,6 +223,7 @@ function fakePhoto(label,color){
   return c.toDataURL("image/jpeg",.8);
 }
 function sample(){
+  setN(MAXN);
   $("wh").value="WH-03";$("resp").value="مسؤول المخازن (تجريبي)";
   var d=[["ITEM-A100 مادة تجريبية 1","كجم","250","تلف العبوات أثناء النقل","رجوع للمورد","عينة وهمية"],
    ["ITEM-B200 مادة تجريبية 2","كرتونة","40","انتهاء الصلاحية","إعدام","وهمي"],
@@ -191,14 +284,62 @@ async function gen(){
       first=false;y+=sl;
     }
     pdf.save($("serial").value+".pdf");
-    var r=records();r.push({serial:$("serial").value,wh:$("wh").value,date:$("date").value,items:N});
+    var r=records();var decs=[];for(var q=0;q<N;q++)decs.push($("dec"+q).value);r.push({serial:$("serial").value,wh:$("wh").value,date:$("date").value,items:N,decs:decs});
     localStorage.setItem("ncrDemo",JSON.stringify(r));
     $("status").textContent="تم إنشاء "+$("serial").value+".pdf";
-    $("serial").value=nextSerial();renderLog();
+    $("serial").value=nextSerial();renderLog();renderRep();
     window.__lastCanvas=canvas;
   }catch(e){$("status").style.color="#a00";$("status").textContent="تعذر إنشاء PDF: "+e.message}
   host.innerHTML="";
 }
+/* ===== Dashboard (seeded with fake cases) ===== */
+var SEED=(function(){
+  var whs=["WH-01","WH-02","WH-03","WH-04"],d=["إعدام","بيع كمخلفات","إعادة تشغيل","رجوع للمورد",""];
+  var out=[],seedD=[3,0,1,4,3,2,0,4,1,3,0,4,2,1,3,4,0,2,3,1,4,0,3,2,4,1,3,4];
+  for(var i=0;i<seedD.length;i++){
+    var dt=new Date(2026,10,10+i);var day=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2);
+    var decs=[d[seedD[i]]];
+    if(i%3===0)decs.push(d[(seedD[i]+1)%4]);
+    if(seedD[i]===4)decs=[d[(i%4)],""];
+    out.push({serial:"NCR-DEMO-S"+("00"+(i+1)).slice(-2),wh:whs[i%4],date:day,items:decs.length,decs:decs,seed:true});
+  }
+  return out;
+})();
+function allCases(){return SEED.concat(records())}
+function waiting(c){return c.decs.some(function(x){return !x})}
+function renderRep(){
+  var c=allCases(),tot=c.length,wt=c.filter(waiting).length,dn=tot-wt;
+  var byDec={},byWh={};
+  DECISIONS.slice(1).forEach(function(x){byDec[x]=0});
+  c.forEach(function(k){
+    byWh[k.wh]=(byWh[k.wh]||0)+1;
+    k.decs.forEach(function(x){if(x)byDec[x]++});
+  });
+  var items=0;c.forEach(function(k){items+=k.items});
+  function bars(o,mx){return Object.keys(o).sort().map(function(k){
+    return '<div class="bar"><span class="l">'+esc(k)+'</span><span class="t"><i style="width:'+(mx?Math.round(o[k]*100/mx):0)+'%"></i></span><span class="n">'+o[k]+'</span></div>'}).join("")}
+  var mxD=Math.max.apply(null,Object.keys(byDec).map(function(k){return byDec[k]}));
+  var mxW=Math.max.apply(null,Object.keys(byWh).map(function(k){return byWh[k]}));
+  var last=c.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).slice(0,8).map(function(k){
+    return '<tr><td>'+esc(k.serial)+'</td><td>'+esc(k.wh)+'</td><td>'+esc(k.date)+'</td><td>'+(waiting(k)?'<span class="pill w">بانتظار القرار</span>':'<span class="pill d">تم القرار</span>')+'</td></tr>'}).join("");
+  $("viewRep").innerHTML=
+   '<div class="banner">أرقام تجريبية: '+SEED.length+' حالة وهمية مضافة تلقائياً، بالإضافة لأي حالة تنشئها من النموذج على هذا الجهاز.</div>'+
+   '<div class="card"><h2>ملخص الإدارة</h2><div class="kpis">'+
+   '<div class="kpi"><b>'+tot+'</b>إجمالي الحالات</div>'+
+   '<div class="kpi warn"><b>'+wt+'</b>بانتظار القرار</div>'+
+   '<div class="kpi"><b>'+dn+'</b>تم القرار</div></div>'+
+   '<div style="font-size:12px;color:#5f7384;margin-top:6px">إجمالي الأصناف المسجلة: '+items+'</div></div>'+
+   '<div class="card"><h2>الأصناف حسب القرار</h2>'+bars(byDec,mxD)+'</div>'+
+   '<div class="card"><h2>الحالات حسب الويرهاوس</h2>'+bars(byWh,mxW)+'</div>'+
+   '<div class="card"><h2>آخر الحالات</h2><table class="rep"><tr><th>الرقم</th><th>الويرهاوس</th><th>التاريخ</th><th>الحالة</th></tr>'+last+'</table></div>';
+}
+function show(v){
+  $("viewForm").style.display=v==="f"?"block":"none";$("viewRep").style.display=v==="r"?"block":"none";
+  $("tabForm").className="tab"+(v==="f"?" on":"");$("tabRep").className="tab"+(v==="r"?" on":"");
+  if(v==="r")renderRep();
+}
+$("tabForm").onclick=function(){show("f")};$("tabRep").onclick=function(){show("r")};
+$("addItem").onclick=function(){if(N<MAXN){addCard(N);N++;updAdd()}};
 build();$("date").value=today();$("serial").value=nextSerial();renderLog();
 $("sample").onclick=sample;$("gen").onclick=gen;
 </script>
