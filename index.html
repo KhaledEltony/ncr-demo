@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NCR Demo - نموذج عدم مطابقة (بيانات وهمية)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:#eef1f5;color:#1c2733}
+header{background:#1b5e8c;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:760px;margin:0 auto;padding:12px}
+.banner{background:#fff3cd;border:1px solid #e6c85c;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{margin:0 0 8px;font-size:16px;color:#1b5e8c}
+label{display:block;font-size:13px;margin:8px 0 3px;color:#41505e}
+input,select,textarea{width:100%;font:inherit;font-size:15px;padding:9px;border:1px solid #b8c3cd;border-radius:6px;background:#fff}
+textarea{min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:block;width:100%;border:0;border-radius:8px;padding:13px;font:inherit;font-size:16px;color:#fff;background:#1b5e8c;cursor:pointer;margin-top:8px}
+.btn.alt{background:#5f7384}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid #ccd}
+.log{font-size:13px}
+#status{font-size:13px;margin-top:6px;color:#2a6b2a}
+
+/* PDF sheet (A4 @ 794px wide) */
+#pdfHost{position:fixed;left:-10000px;top:0}
+.sheet{width:794px;background:#fff;color:#000;padding:28px 30px;font-size:12px;direction:rtl;font-family:"Noto Sans Arabic",Arial,Tahoma,sans-serif}
+.sheet table{border-collapse:collapse;width:100%}
+.sheet td,.sheet th{border:1px solid #000;padding:5px 6px;text-align:center;vertical-align:middle}
+.sheet .hd td{font-size:12px}
+.sheet .ttl{font-weight:bold;font-size:13px}
+.sheet .meta{display:flex;justify-content:space-between;margin:10px 0;font-size:13px}
+.sheet th{background:#e8e8e8;font-size:11px}
+.sheet .small{font-size:11px;margin-top:8px;line-height:1.6}
+.sheet .photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sheet .photos figure{margin:0;width:170px;text-align:center;font-size:10px}
+.sheet .photos img{width:170px;height:120px;object-fit:cover;border:1px solid #000}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>نموذج عدم مطابقة NCR (نسخة تجريبية)</h1>
+  <p>تعبئة النموذج ثم إنشاء PDF بتصميم QF-04-03</p>
+</header>
+<div class="wrap">
+  <div class="banner">نسخة تجريبية ببيانات وهمية فقط. الصور والبيانات تبقى على جهازك ولا تُرفع لأي مكان.</div>
+
+  <div class="card">
+    <h2>بيانات عامة</h2>
+    <div class="row2">
+      <div><label>الرقم المسلسل</label><input id="serial" readonly></div>
+      <div><label>التاريخ</label><input id="date" type="date"></div>
+    </div>
+    <label>كود الويرهاوس</label>
+    <select id="wh">
+      <option value="">اختر...</option>
+      <option>WH-01</option><option>WH-02</option><option>WH-03</option><option>WH-04</option>
+    </select>
+    <label>الجهة المسؤولة عن هذه المواد أو المستخدمة لها</label>
+    <input id="resp" placeholder="مثال: مسؤول المخازن">
+  </div>
+
+  <div id="items"></div>
+
+  <button class="btn alt" id="sample">تعبئة ببيانات وهمية للتجربة</button>
+  <button class="btn" id="gen">إنشاء PDF</button>
+  <div id="status"></div>
+
+  <div class="card" style="margin-top:12px">
+    <h2>السجلات (على هذا الجهاز)</h2>
+    <div class="log" id="log">لا توجد سجلات بعد.</div>
+  </div>
+</div>
+
+<div id="pdfHost"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+var DECISIONS=["","إعدام","بيع كمخلفات","إعادة تشغيل","رجوع للمورد"];
+var N=4, photos=[[],[],[],[]];
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function records(){try{return JSON.parse(localStorage.getItem("ncrDemo")||"[]")}catch(e){return[]}}
+function nextSerial(){return "NCR-DEMO-"+("000"+(records().length+1)).slice(-3)}
+function today(){var d=new Date();return d.toISOString().slice(0,10)}
+
+function build(){
+  var h="";
+  for(var i=0;i<N;i++){
+    h+='<div class="card"><h2>صنف '+(i+1)+'</h2>'+
+    '<label>الصنف / الكود</label><input id="code'+i+'">'+
+    '<div class="row2"><div><label>الوحدة</label><input id="unit'+i+'"></div>'+
+    '<div><label>الكمية</label><input id="qty'+i+'" inputmode="decimal"></div></div>'+
+    '<label>حالة عدم المطابقة والسبب</label><textarea id="issue'+i+'"></textarea>'+
+    '<label>التعامل (القرار)</label><select id="dec'+i+'">'+DECISIONS.map(function(d){return '<option>'+d+'</option>'}).join("")+'</select>'+
+    '<label>ملاحظات</label><input id="note'+i+'">'+
+    '<label>صور</label><input type="file" accept="image/*" multiple id="ph'+i+'">'+
+    '<div class="thumbs" id="th'+i+'"></div></div>';
+  }
+  $("items").innerHTML=h;
+  for(var k=0;k<N;k++)(function(k){
+    $("ph"+k).addEventListener("change",function(e){addFiles(k,e.target.files)});
+  })(k);
+}
+function addFiles(k,files){
+  Array.prototype.forEach.call(files,function(f){
+    var r=new FileReader();
+    r.onload=function(){photos[k].push(r.result);thumbs(k)};
+    r.readAsDataURL(f);
+  });
+}
+function thumbs(k){$("th"+k).innerHTML=photos[k].map(function(s){return '<img src="'+s+'">'}).join("")}
+function renderLog(){
+  var r=records();
+  $("log").innerHTML=r.length?r.slice().reverse().map(function(x){
+    return '<div>'+esc(x.serial)+' - '+esc(x.wh)+' - '+esc(x.date)+' - '+x.items+' أصناف</div>'}).join(""):"لا توجد سجلات بعد.";
+}
+
+// simple generated sample photo (no real content)
+function fakePhoto(label,color){
+  var c=document.createElement("canvas");c.width=480;c.height=340;var x=c.getContext("2d");
+  x.fillStyle=color;x.fillRect(0,0,480,340);
+  x.fillStyle="rgba(255,255,255,.85)";x.fillRect(60,70,360,200);
+  x.fillStyle="#333";x.font="bold 30px Arial";x.textAlign="center";x.fillText("SAMPLE PHOTO",240,150);
+  x.font="24px Arial";x.fillText(label,240,200);
+  return c.toDataURL("image/jpeg",.8);
+}
+function sample(){
+  $("wh").value="WH-03";$("resp").value="مسؤول المخازن (تجريبي)";
+  var d=[["ITEM-A100 مادة تجريبية 1","كجم","250","تلف العبوات أثناء النقل","رجوع للمورد","عينة وهمية"],
+   ["ITEM-B200 مادة تجريبية 2","كرتونة","40","انتهاء الصلاحية","إعدام","وهمي"],
+   ["ITEM-C300 منتج تجريبي 3","قطعة","120","اختلاف في الوزن","إعادة تشغيل",""],
+   ["ITEM-D400 منتج تجريبي 4","لتر","75","عبوات مفتوحة","بيع كمخلفات","بيانات وهمية"]];
+  var cols=["#9db8d2","#d2b99d","#a9d2a5","#d2a5b9"];
+  for(var i=0;i<N;i++){
+    $("code"+i).value=d[i][0];$("unit"+i).value=d[i][1];$("qty"+i).value=d[i][2];
+    $("issue"+i).value=d[i][3];$("dec"+i).value=d[i][4];$("note"+i).value=d[i][5];
+    photos[i]=[fakePhoto("Item "+(i+1)+" - photo 1",cols[i])];
+    if(i<2)photos[i].push(fakePhoto("Item "+(i+1)+" - photo 2",cols[(i+2)%4]));
+    thumbs(i);
+  }
+}
+
+function sheetHtml(){
+  var rows="",ph="";
+  for(var i=0;i<N;i++){
+    rows+='<tr style="height:44px"><td>'+(i+1)+'</td><td>'+esc($("code"+i).value)+'</td><td>'+esc($("unit"+i).value)+
+    '</td><td>'+esc($("qty"+i).value)+'</td><td>'+esc($("issue"+i).value)+'</td><td>'+esc($("dec"+i).value)+
+    '</td><td>'+esc($("note"+i).value)+'</td></tr>';
+    photos[i].forEach(function(s,j){ph+='<figure><img src="'+s+'"><figcaption>صنف '+(i+1)+' - صورة '+(j+1)+'</figcaption></figure>'});
+  }
+  var roles=[["مسؤول الإنتاج","Production"],["مسؤول توكيد الجودة","QA"],["مسؤول المخازن","Warehouse"],["مسؤول السلامة","Safety"],["مسؤول المالية","Finance"],["المدير العام","GM"]];
+  var sig=roles.map(function(r){return '<tr style="height:34px"><td style="width:34%">التوقيع / التاريخ: ........................</td><td style="width:32%">الوظيفة: '+r[0]+' '+r[1]+'</td><td>الاسم: ...................................</td></tr>'}).join("");
+  var d=$("date").value.split("-").reverse().join("/");
+  return '<div class="sheet" id="sheet">'+
+  '<table class="hd"><tr><td style="width:28%">Document Number: QF-04-03<br>Issue date 25-12-2024<br>Issue Number: 01<br>Page 1 From 1</td>'+
+  '<td class="ttl">الشركة العربية المتحدة للصناعات الغذائية<br>United Arab Company for Food Industries<br><br>التعامل مع المواد الخام والمنتجات غير المطابقة<br>Handling non-conformity raw material and product</td>'+
+  '<td style="width:14%">شعار<br>(مثال)</td></tr></table>'+
+  '<div class="meta"><div>الرقم المسلسل / Number: <b>'+esc($("serial").value)+'</b></div><div>التاريخ / Date: <b>'+esc(d)+'</b></div><div>كود الويرهاوس: <b>'+esc($("wh").value)+'</b></div></div>'+
+  '<div style="margin-bottom:8px">الجهة المسؤولة عن هذه المواد أو المستخدمة لها: <b>'+esc($("resp").value)+'</b></div>'+
+  '<table><tr><th style="width:4%">م</th><th style="width:19%">الصنف/الكود<br>Item-Code</th><th style="width:8%">الوحدة<br>Unit</th><th style="width:8%">الكمية<br>Quantity</th><th>حالة عدم المطابقة والسبب<br>NCRs</th><th style="width:14%">التعامل (إعدام - بيع كمخلفات - إعادة تشغيل - رجوع للمورد)<br>Decision</th><th style="width:13%">ملاحظات<br>Notes</th></tr>'+rows+'</table>'+
+  (ph?'<div style="margin-top:10px;font-weight:bold">صور المشكلة</div><div class="photos">'+ph+'</div>':'')+
+  '<div style="margin-top:12px;font-weight:bold">توقيعات الفريق Signature team</div><table>'+sig+'</table>'+
+  '<div class="small">استلمت الأصناف الموضحة عاليه تحت مسؤوليتي وسيتم التصرف.<br>I received the items shown above under my responsibility and they will be disposed of in accordance.<br>'+
+  'الاسم: ................................... الوظيفة: ................................... التوقيع/التاريخ: ...................................</div>'+
+  '<div class="small">(أصل للوجيستيك - صورة للجودة - صورة للمخازن - صورة للمالية - صورة للأمن) - يمكن الإرسال بالبريد الإلكتروني بعد استيفاء التوقيعات. مسؤول السلامة والصحة المهنية يوقع في حالة الإعدامات.</div>'+
+  '<div class="small" style="color:#a00">نسخة تجريبية - بيانات وهمية</div></div>';
+}
+
+async function gen(){
+  if(!$("wh").value){$("status").style.color="#a00";$("status").textContent="اختر كود الويرهاوس أولاً.";return}
+  $("status").style.color="#2a6b2a";$("status").textContent="جاري إنشاء PDF...";
+  var host=$("pdfHost");host.innerHTML=sheetHtml();
+  try{
+    var el=$("sheet");
+    var canvas=await html2canvas(el,{scale:2,backgroundColor:"#fff",useCORS:true});
+    var jsPDF=window.jspdf.jsPDF;var pdf=new jsPDF({unit:"mm",format:"a4"});
+    var pw=210,ph=297,iw=pw,ih=canvas.height*iw/canvas.width;
+    var pageH_px=Math.floor(canvas.width*ph/pw),y=0,first=true;
+    while(y<canvas.height){
+      var sl=Math.min(pageH_px,canvas.height-y);
+      var c2=document.createElement("canvas");c2.width=canvas.width;c2.height=sl;
+      c2.getContext("2d").drawImage(canvas,0,y,canvas.width,sl,0,0,canvas.width,sl);
+      if(!first)pdf.addPage();
+      pdf.addImage(c2.toDataURL("image/jpeg",.92),"JPEG",0,0,pw,sl*pw/canvas.width);
+      first=false;y+=sl;
+    }
+    pdf.save($("serial").value+".pdf");
+    var r=records();r.push({serial:$("serial").value,wh:$("wh").value,date:$("date").value,items:N});
+    localStorage.setItem("ncrDemo",JSON.stringify(r));
+    $("status").textContent="تم إنشاء "+$("serial").value+".pdf";
+    $("serial").value=nextSerial();renderLog();
+    window.__lastCanvas=canvas;
+  }catch(e){$("status").style.color="#a00";$("status").textContent="تعذر إنشاء PDF: "+e.message}
+  host.innerHTML="";
+}
+build();$("date").value=today();$("serial").value=nextSerial();renderLog();
+$("sample").onclick=sample;$("gen").onclick=gen;
+</script>
+</body>
+</html>
