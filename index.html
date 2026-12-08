@@ -54,6 +54,14 @@ table.rep{width:100%;border-collapse:collapse;font-size:13px}
 table.rep th,table.rep td{border-bottom:1px solid #dde4ea;padding:6px 4px;text-align:right}
 .pill{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
 .pill.w{background:#c0392b}.pill.d{background:#2e8b57}
+label.pick{margin:6px 0 0;text-align:center;color:#fff;padding:11px 6px;font-size:14px}
+input[type=file]{display:none}
+.kpi{cursor:pointer;border:0;font:inherit;color:inherit}
+.rowlink{cursor:pointer}
+.case{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#f3f7fa;border-radius:8px;padding:10px;margin:6px 0;font:inherit;font-size:14px;cursor:pointer;color:inherit;text-align:right}
+.back{background:#5f7384;color:#fff;border:0;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;margin-bottom:8px}
+.ro{background:#f0f3f6}
+.kv{display:flex;justify-content:space-between;border-bottom:1px solid #e3e9ee;padding:6px 0;font-size:14px}
 @media (max-width:480px){.row2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -70,9 +78,10 @@ table.rep th,table.rep td{border-bottom:1px solid #dde4ea;padding:6px 4px;text-a
   <div class="card">
     <h2>بيانات عامة</h2>
     <div class="row2">
-      <div><label>الرقم المسلسل</label><input id="serial" readonly></div>
-      <div><label>التاريخ</label><input id="date" type="date"></div>
+      <div><label>الرقم المسلسل (تلقائي)</label><input id="serial" class="ro" readonly tabindex="-1"></div>
+      <div><label>وقت التسجيل (تلقائي)</label><input id="ts" class="ro" readonly tabindex="-1"></div>
     </div>
+    <label>تاريخ رصد الحالة</label><input id="cdate" type="date">
     <label>كود الويرهاوس</label>
     <select id="wh">
       <option value="">اختر...</option>
@@ -106,7 +115,12 @@ var MAXN=4, N=1, photos=[[],[],[],[]];
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function records(){try{return JSON.parse(localStorage.getItem("ncrDemo")||"[]")}catch(e){return[]}}
-function nextSerial(){return "NCR-DEMO-"+("000"+(records().length+1)).slice(-3)}
+function seqNum(){var m=0;records().forEach(function(k){var x=/NCR-DEMO-(\d+)$/.exec(k.serial||"");if(x)m=Math.max(m,+x[1])});return m}
+function nextSerial(){return "NCR-DEMO-"+("000"+(seqNum()+1)).slice(-3)}
+function pad(n){return ("0"+n).slice(-2)}
+function fmtTs(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
+var stamp=null;
+function tick(){if(!stamp)$("ts").value=fmtTs(new Date())}
 function today(){var d=new Date();return d.toISOString().slice(0,10)}
 
 function itemCard(i){
@@ -119,7 +133,8 @@ function itemCard(i){
     '<label>حالة عدم المطابقة والسبب</label><textarea id="issue'+i+'"></textarea>'+
     '<label>التعامل (القرار)</label><select id="dec'+i+'">'+DECISIONS.map(function(d){return '<option>'+d+'</option>'}).join("")+'</select>'+
     '<label>ملاحظات</label><input id="note'+i+'">'+
-    '<label>صور</label><input type="file" accept="image/*" multiple id="ph'+i+'">'+
+    '<label>صور</label><div class="row2"><label class="btn pick" for="cam'+i+'">📷 تصوير بالكاميرا</label><label class="btn alt pick" for="ph'+i+'">🖼 اختيار من الصور</label></div>'+
+    '<input type="file" accept="image/*" capture="environment" id="cam'+i+'"><input type="file" accept="image/*" multiple id="ph'+i+'">'+
     '<div class="thumbs" id="th'+i+'"></div></div>';
   }
   return h;
@@ -127,7 +142,7 @@ function itemCard(i){
 function addCard(i){
   var d=document.createElement("div");d.id="card"+i;d.innerHTML=itemCard(i);
   $("items").appendChild(d.firstChild);
-  $("ph"+i).addEventListener("change",function(e){addFiles(i,e.target.files)});
+  ["ph","cam"].forEach(function(p){$(p+i).addEventListener("change",function(e){addFiles(i,e.target.files);e.target.value=""})});
 }
 function setN(n){
   $("items").innerHTML="";N=0;photos=[[],[],[],[]];
@@ -147,7 +162,7 @@ function thumbs(k){$("th"+k).innerHTML=photos[k].map(function(s){return '<img sr
 function renderLog(){
   var r=records();
   $("log").innerHTML=r.length?r.slice().reverse().map(function(x){
-    return '<div>'+esc(x.serial)+' - '+esc(x.wh)+' - '+esc(x.date)+' - '+x.items+' أصناف</div>'}).join(""):"لا توجد سجلات بعد.";
+    return '<div>'+esc(x.serial)+' - '+esc(x.wh)+' - '+esc(x.caseDate||x.date)+' - '+norm(x).items.length+' أصناف</div>'}).join(""):"لا توجد سجلات بعد.";
 }
 
 // simple generated sample photo (no real content)
@@ -161,7 +176,7 @@ function fakePhoto(label,color){
 }
 function sample(){
   setN(MAXN);
-  $("wh").value="WH-03";$("resp").value="مسؤول المخازن (تجريبي)";
+  $("wh").value="WH-03";$("cdate").value=today();$("resp").value="مسؤول المخازن (تجريبي)";
   var d=[["ITEM-A100 مادة تجريبية 1","كجم","250","تلف العبوات أثناء النقل","رجوع للمورد","عينة وهمية"],
    ["ITEM-B200 مادة تجريبية 2","كرتونة","40","انتهاء الصلاحية","إعدام","وهمي"],
    ["ITEM-C300 منتج تجريبي 3","قطعة","120","اختلاف في الوزن","إعادة تشغيل",""],
@@ -186,12 +201,12 @@ function sheetHtml(){
   }
   var roles=[["مسؤول الإنتاج","Production"],["مسؤول توكيد الجودة","QA"],["مسؤول المخازن","Warehouse"],["مسؤول السلامة","Safety"],["مسؤول المالية","Finance"],["المدير العام","GM"]];
   var sig=roles.map(function(r){return '<tr style="height:34px"><td style="width:34%">التوقيع / التاريخ: ........................</td><td style="width:32%">الوظيفة: '+r[0]+' '+r[1]+'</td><td>الاسم: ...................................</td></tr>'}).join("");
-  var d=$("date").value.split("-").reverse().join("/");
+  var d=$("cdate").value.split("-").reverse().join("/");
   return '<div class="sheet" id="sheet">'+
   '<table class="hd"><tr><td style="width:28%">Document Number: QF-04-03<br>Issue date 25-12-2024<br>Issue Number: 01<br>Page 1 From 1</td>'+
   '<td class="ttl">الشركة العربية المتحدة للصناعات الغذائية<br>United Arab Company for Food Industries<br><br>التعامل مع المواد الخام والمنتجات غير المطابقة<br>Handling non-conformity raw material and product</td>'+
   '<td style="width:14%">شعار<br>(مثال)</td></tr></table>'+
-  '<div class="meta"><div>الرقم المسلسل / Number: <b>'+esc($("serial").value)+'</b></div><div>التاريخ / Date: <b>'+esc(d)+'</b></div><div>كود الويرهاوس: <b>'+esc($("wh").value)+'</b></div></div>'+
+  '<div class="meta"><div>الرقم المسلسل / Number: <b>'+esc($("serial").value)+'</b></div><div>تاريخ رصد الحالة / Date: <b>'+esc(d)+'</b></div><div>كود الويرهاوس: <b>'+esc($("wh").value)+'</b></div></div><div style="font-size:11px;margin:-4px 0 8px">وقت التسجيل (تلقائي): <b>'+esc($("ts").value)+'</b></div>'+
   '<div style="margin-bottom:8px">الجهة المسؤولة عن هذه المواد أو المستخدمة لها: <b>'+esc($("resp").value)+'</b></div>'+
   '<table><tr><th style="width:4%">م</th><th style="width:19%">الصنف/الكود<br>Item-Code</th><th style="width:8%">الوحدة<br>Unit</th><th style="width:8%">الكمية<br>Quantity</th><th>حالة عدم المطابقة والسبب<br>NCRs</th><th style="width:14%">التعامل (إعدام - بيع كمخلفات - إعادة تشغيل - رجوع للمورد)<br>Decision</th><th style="width:13%">ملاحظات<br>Notes</th></tr>'+rows+'</table>'+
   (ph?'<div style="margin-top:10px;font-weight:bold">صور المشكلة</div><div class="photos">'+ph+'</div>':'')+
@@ -203,7 +218,8 @@ function sheetHtml(){
 }
 
 async function gen(){
-  if(!$("wh").value){$("status").style.color="#a00";$("status").textContent="اختر كود الويرهاوس أولاً.";return}
+  if(!$("wh").value||!$("cdate").value){$("status").style.color="#a00";$("status").textContent="اختر كود الويرهاوس وأدخل تاريخ رصد الحالة أولاً.";return}
+  stamp=new Date();$("ts").value=fmtTs(stamp);
   $("status").style.color="#2a6b2a";$("status").textContent="جاري إنشاء PDF...";
   var host=$("pdfHost");host.innerHTML=sheetHtml();
   try{
@@ -221,63 +237,102 @@ async function gen(){
       first=false;y+=sl;
     }
     pdf.save($("serial").value+".pdf");
-    var r=records();var decs=[];for(var q=0;q<N;q++)decs.push($("dec"+q).value);r.push({serial:$("serial").value,wh:$("wh").value,date:$("date").value,items:N,decs:decs});
+    var r=records();var its=[];for(var q=0;q<N;q++)its.push({code:$("code"+q).value,unit:$("unit"+q).value,qty:$("qty"+q).value,issue:$("issue"+q).value,dec:$("dec"+q).value,note:$("note"+q).value,photos:photos[q].length});r.push({serial:$("serial").value,wh:$("wh").value,caseDate:$("cdate").value,ts:fmtTs(stamp),resp:$("resp").value,items:its});
     localStorage.setItem("ncrDemo",JSON.stringify(r));
     $("status").textContent="تم إنشاء "+$("serial").value+".pdf";
-    $("serial").value=nextSerial();renderLog();renderRep();
+    stamp=null;$("serial").value=nextSerial();tick();renderLog();renderRep();
     window.__lastCanvas=canvas;
-  }catch(e){$("status").style.color="#a00";$("status").textContent="تعذر إنشاء PDF: "+e.message}
+  }catch(e){stamp=null;$("status").style.color="#a00";$("status").textContent="تعذر إنشاء PDF: "+e.message}
   host.innerHTML="";
 }
 /* ===== Dashboard (seeded with fake cases) ===== */
+function norm(k){
+  var items=Array.isArray(k.items)?k.items:(Array.isArray(k.decs)&&k.decs.length?k.decs:[""]).map(function(d){return {code:"(صنف من نسخة سابقة)",unit:"",qty:"",issue:"",dec:d,note:""}});
+  return {serial:k.serial,wh:k.wh,caseDate:k.caseDate||k.date||"",ts:k.ts||"",resp:k.resp||"",items:items,seed:!!k.seed};
+}
 var SEED=(function(){
   var whs=["WH-01","WH-02","WH-03","WH-04"],d=["إعدام","بيع كمخلفات","إعادة تشغيل","رجوع للمورد",""];
+  var names=["مادة تجريبية","منتج تجريبي","عبوات تجريبية","خامة تجريبية"],issues=["تلف العبوات أثناء النقل","انتهاء الصلاحية","اختلاف في الوزن","عبوات مفتوحة","اختلاف في اللون"],units=["كجم","كرتونة","قطعة","لتر"];
   var out=[],seedD=[3,0,1,4,3,2,0,4,1,3,0,4,2,1,3,4,0,2,3,1,4,0,3,2,4,1,3,4];
   for(var i=0;i<seedD.length;i++){
-    var dt=new Date(2026,10,10+i);var day=dt.getFullYear()+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+("0"+dt.getDate()).slice(-2);
+    var dt=new Date(2026,10,10+i);var day=dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
     var decs=[d[seedD[i]]];
     if(i%3===0)decs.push(d[(seedD[i]+1)%4]);
     if(seedD[i]===4)decs=[d[(i%4)],""];
-    out.push({serial:"NCR-DEMO-S"+("00"+(i+1)).slice(-2),wh:whs[i%4],date:day,items:decs.length,decs:decs,seed:true});
+    var items=decs.map(function(x,j){return {code:"ITEM-"+String.fromCharCode(65+(i+j)%4)+(100+i)+" "+names[(i+j)%4],unit:units[(i+j)%4],qty:String(20+((i*37+j*11)%200)),issue:issues[(i+j)%5],dec:x,note:"بيانات وهمية"}});
+    out.push({serial:"NCR-DEMO-S"+("00"+(i+1)).slice(-2),wh:whs[i%4],caseDate:day,ts:day+" "+pad(8+i%9)+":"+pad((i*7)%60),resp:"مسؤول المخازن (تجريبي)",items:items,seed:true});
   }
   return out;
 })();
-function allCases(){return SEED.concat(records().map(function(k){k.decs=Array.isArray(k.decs)?k.decs:[];if(!k.decs.length)k.decs=[""];k.items=k.items||k.decs.length;return k}))}
-function waiting(c){return c.decs.some(function(x){return !x})}
+function allCases(){return SEED.map(norm).concat(records().map(norm))}
+function waiting(c){return c.items.some(function(x){return !x.dec})}
+var repF=null,repC=null;
+var FNAME={all:"إجمالي الحالات",wait:"الحالات بانتظار القرار",done:"الحالات التي تم قرارها"};
+function matchF(k,f){
+  if(f==="all")return true;
+  if(f==="wait")return waiting(k);
+  if(f==="done")return !waiting(k);
+  if(f.indexOf("dec:")===0)return k.items.some(function(x){return x.dec===f.slice(4)});
+  if(f.indexOf("wh:")===0)return k.wh===f.slice(3);
+  return false;
+}
+function fTitle(f){return FNAME[f]||(f.indexOf("dec:")===0?"حالات فيها قرار: "+f.slice(4):"حالات الويرهاوس "+f.slice(3))}
+function pill(k){return waiting(k)?'<span class="pill w">بانتظار القرار</span>':'<span class="pill d">تم القرار</span>'}
 function renderRep(){
-  var c=allCases(),tot=c.length,wt=c.filter(waiting).length,dn=tot-wt;
-  var byDec={},byWh={};
+  var c=allCases(),v=$("viewRep");
+  if(repC){
+    var k=c.filter(function(x){return x.serial===repC})[0];
+    if(!k){repC=null}else{
+      var rows=k.items.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.qty)+' '+esc(x.unit)+'</td><td>'+esc(x.issue)+'</td><td>'+(x.dec?esc(x.dec):'<span class="pill w">بدون قرار</span>')+'</td></tr>'}).join("");
+      v.innerHTML='<button class="back" data-act="back">← رجوع للقائمة</button><div class="card"><h2>'+esc(k.serial)+' '+pill(k)+'</h2>'+
+       '<div class="kv"><span>الويرهاوس</span><b>'+esc(k.wh)+'</b></div><div class="kv"><span>تاريخ رصد الحالة</span><b>'+esc(k.caseDate)+'</b></div>'+
+       '<div class="kv"><span>وقت التسجيل</span><b>'+esc(k.ts||"-")+'</b></div><div class="kv"><span>الجهة المسؤولة</span><b>'+esc(k.resp||"-")+'</b></div>'+
+       '<table class="rep" style="margin-top:10px"><tr><th>م</th><th>الصنف</th><th>الكمية</th><th>السبب</th><th>القرار</th></tr>'+rows+'</table></div>';
+      return;
+    }
+  }
+  if(repF){
+    var l=c.filter(function(x){return matchF(x,repF)}).sort(function(a,b){return a.caseDate<b.caseDate?1:a.caseDate>b.caseDate?-1:0});
+    v.innerHTML='<button class="back" data-act="home">← رجوع للملخص</button><div class="card"><h2>'+esc(fTitle(repF))+' ('+l.length+')</h2>'+
+     (l.length?l.map(function(x){return '<button class="case" data-act="case" data-s="'+esc(x.serial)+'"><span>'+esc(x.serial)+' · '+esc(x.wh)+' · '+esc(x.caseDate)+'</span>'+pill(x)+'</button>'}).join(""):'لا توجد حالات.')+'</div>';
+    return;
+  }
+  var tot=c.length,wt=c.filter(waiting).length,dn=tot-wt,byDec={},byWh={},items=0;
   DECISIONS.slice(1).forEach(function(x){byDec[x]=0});
-  c.forEach(function(k){
-    byWh[k.wh]=(byWh[k.wh]||0)+1;
-    k.decs.forEach(function(x){if(x)byDec[x]++});
-  });
-  var items=0;c.forEach(function(k){items+=k.items});
-  function bars(o,mx){return Object.keys(o).sort().map(function(k){
-    return '<div class="bar"><span class="l">'+esc(k)+'</span><span class="t"><i style="width:'+(mx?Math.round(o[k]*100/mx):0)+'%"></i></span><span class="n">'+o[k]+'</span></div>'}).join("")}
+  c.forEach(function(k){byWh[k.wh]=(byWh[k.wh]||0)+1;items+=k.items.length;k.items.forEach(function(x){if(x.dec)byDec[x.dec]++})});
+  function bars(o,mx,pre){return Object.keys(o).sort().map(function(k){
+    return '<div class="bar rowlink" data-act="f" data-f="'+pre+esc(k)+'"><span class="l">'+esc(k)+'</span><span class="t"><i style="width:'+(mx?Math.round(o[k]*100/mx):0)+'%"></i></span><span class="n">'+o[k]+'</span></div>'}).join("")}
   var mxD=Math.max.apply(null,Object.keys(byDec).map(function(k){return byDec[k]}));
   var mxW=Math.max.apply(null,Object.keys(byWh).map(function(k){return byWh[k]}));
-  var last=c.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).slice(0,8).map(function(k){
-    return '<tr><td>'+esc(k.serial)+'</td><td>'+esc(k.wh)+'</td><td>'+esc(k.date)+'</td><td>'+(waiting(k)?'<span class="pill w">بانتظار القرار</span>':'<span class="pill d">تم القرار</span>')+'</td></tr>'}).join("");
-  $("viewRep").innerHTML=
-   '<div class="banner">أرقام تجريبية: '+SEED.length+' حالة وهمية مضافة تلقائياً، بالإضافة لأي حالة تنشئها من النموذج على هذا الجهاز.</div>'+
+  var last=c.slice().sort(function(a,b){return a.caseDate<b.caseDate?1:a.caseDate>b.caseDate?-1:0}).slice(0,8).map(function(k){
+    return '<tr class="rowlink" data-act="case" data-s="'+esc(k.serial)+'"><td>'+esc(k.serial)+'</td><td>'+esc(k.wh)+'</td><td>'+esc(k.caseDate)+'</td><td>'+pill(k)+'</td></tr>'}).join("");
+  v.innerHTML=
+   '<div class="banner">أرقام تجريبية: '+SEED.length+' حالة وهمية مضافة تلقائياً، بالإضافة لأي حالة تنشئها من النموذج على هذا الجهاز. اضغط أي رقم لفتح القائمة.</div>'+
    '<div class="card"><h2>ملخص الإدارة</h2><div class="kpis">'+
-   '<div class="kpi"><b>'+tot+'</b>إجمالي الحالات</div>'+
-   '<div class="kpi warn"><b>'+wt+'</b>بانتظار القرار</div>'+
-   '<div class="kpi"><b>'+dn+'</b>تم القرار</div></div>'+
+   '<button class="kpi" data-act="f" data-f="all"><b>'+tot+'</b>إجمالي الحالات</button>'+
+   '<button class="kpi warn" data-act="f" data-f="wait"><b>'+wt+'</b>بانتظار القرار</button>'+
+   '<button class="kpi" data-act="f" data-f="done"><b>'+dn+'</b>تم القرار</button></div>'+
    '<div style="font-size:12px;color:#5f7384;margin-top:6px">إجمالي الأصناف المسجلة: '+items+'</div></div>'+
-   '<div class="card"><h2>الأصناف حسب القرار</h2>'+bars(byDec,mxD)+'</div>'+
-   '<div class="card"><h2>الحالات حسب الويرهاوس</h2>'+bars(byWh,mxW)+'</div>'+
-   '<div class="card"><h2>آخر الحالات</h2><table class="rep"><tr><th>الرقم</th><th>الويرهاوس</th><th>التاريخ</th><th>الحالة</th></tr>'+last+'</table></div>';
+   '<div class="card"><h2>الأصناف حسب القرار</h2>'+bars(byDec,mxD,"dec:")+'</div>'+
+   '<div class="card"><h2>الحالات حسب الويرهاوس</h2>'+bars(byWh,mxW,"wh:")+'</div>'+
+   '<div class="card"><h2>آخر الحالات</h2><table class="rep"><tr><th>الرقم</th><th>الويرهاوس</th><th>تاريخ الرصد</th><th>الحالة</th></tr>'+last+'</table></div>';
 }
+$("viewRep").addEventListener("click",function(e){
+  var t=e.target.closest("[data-act]");if(!t)return;var a=t.getAttribute("data-act");
+  if(a==="f"){repF=t.getAttribute("data-f");repC=null}
+  else if(a==="case"){repC=t.getAttribute("data-s")}
+  else if(a==="back"){repC=null}
+  else if(a==="home"){repF=null;repC=null}
+  renderRep();window.scrollTo(0,0);
+});
 function show(v){
   $("viewForm").style.display=v==="f"?"block":"none";$("viewRep").style.display=v==="r"?"block":"none";
   $("tabForm").className="tab"+(v==="f"?" on":"");$("tabRep").className="tab"+(v==="r"?" on":"");
-  if(v==="r")renderRep();
+  if(v==="r"){repF=null;repC=null;renderRep()}
 }
 $("tabForm").onclick=function(){show("f")};$("tabRep").onclick=function(){show("r")};
 $("addItem").onclick=function(){if(N<MAXN){addCard(N);N++;updAdd()}};
-build();$("date").value=today();$("serial").value=nextSerial();renderLog();
+build();setInterval(tick,20000);tick();$("serial").value=nextSerial();renderLog();
 $("sample").onclick=sample;$("gen").onclick=gen;
 </script>
 </body>
